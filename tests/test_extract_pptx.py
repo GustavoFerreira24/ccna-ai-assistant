@@ -47,3 +47,19 @@ def test_extract_slides(tmp_path):
 
     assert len(all_documents) == 2
     assert all_documents[0]["slide_number"] == 1
+
+
+def test_extract_slides_excludes_listed_slides(tmp_path):
+    file_path = tmp_path / "sample.pptx"
+    presentation = Presentation()
+
+    for title in ("Intro", "Section Title", "LAN definition"):
+        slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+        textbox = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(5), Inches(1))
+        textbox.text = title
+
+    presentation.save(file_path)
+
+    documents = extract_slides(file_path, excluded_slides={2})
+
+    assert [doc["slide_number"] for doc in documents] == [1, 3]

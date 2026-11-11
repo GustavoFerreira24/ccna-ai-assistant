@@ -1,5 +1,6 @@
 from pathlib import Path
 from pptx import Presentation
+from statistics import median
 
 
 def clean_text(text: str) -> str:
@@ -15,12 +16,16 @@ def clean_text(text: str) -> str:
 
 
 
-def extract_slides(file_path: Path, start_slide: int = 1) -> list[dict]:
+def extract_slides(
+    file_path: Path,
+    start_slide: int = 1,
+    excluded_slides: set[int] = frozenset(),
+) -> list[dict]:
     presentation = Presentation(file_path)
     documents = []
 
     for slide_number, slide in enumerate(presentation.slides, start=1):
-        if slide_number < start_slide:
+        if slide_number < start_slide or slide_number in excluded_slides:
             continue
 
         text_parts = []
@@ -60,10 +65,21 @@ if __name__ == "__main__":
     print(f"Extracted {len(documents)} slides.\n")
 
     
-    for document in documents:
-        if document["slide_number"] in (19, 30):
-            print(f"Source: {document['source']}")
-            print(f"Slide: {document['slide_number']}")
-            print(document["text"])
-            print("-" * 50)
+    lengths = [len(doc["text"]) for doc in documents]
+
+    print("\n--- Slide Length Analysis ---")
+    print(f"Minimum: {min(lengths)} characters")
+    print(f"Median: {median(lengths):.0f} characters")
+    print(f"Maximum: {max(lengths)} characters")
+
+    print(f"\nSlides under 200 characters: {sum(n < 200 for n in lengths)}")
+    print(f"Slides over 800 characters: {sum(n > 800 for n in lengths)}")
+
+    print("\nTop 5 longest slides:")
+    for doc in sorted(
+        documents,
+        key=lambda d: len(d["text"]),
+        reverse=True
+    )[:5]:
+        print(f"Slide {doc['slide_number']}: {len(doc['text'])} characters")
 
