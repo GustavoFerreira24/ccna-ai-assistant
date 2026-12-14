@@ -1,3 +1,5 @@
 pymupdf
 pytest
 python-pptx
+sentence-transformers
+chromadb
