@@ -1,0 +1,90 @@
+import json
+import sys
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+import chromadb
+
+from src.retrieval import search
+from src.vector_store import CHROMA_PATH, MODEL_NAME, get_collection
+
+# Local address on purpose: private slides must not leave this machine.
+OLLAMA_URL = "http://localhost:11434/api/chat"
+LLM_NAME = "llama3.2:3b"
+
+TOP_K = 3
+MIN_SCORE = 0.30  # Provisional, chosen with src/evaluate_retrieval.py.
+
+NOT_FOUND = "I could not find that in the study documents."
+SYSTEM_PROMPT = (
+    "You are a CCNA study assistant. Answer using only the slides provided. "
+    "Do not use outside knowledge. If the slides do not contain the answer, "
+    f"reply exactly: {NOT_FOUND}"
+)
+
+
+def build_prompt(question: str, chunks: list[dict]) -> str:
+    slides = "\n\n".join(
+        f"[Slide {chunk['slide_number']}]\n{chunk['text']}" for chunk in chunks
+    )
+
+    return f"Slides:\n{slides}\n\nQuestion: {question}"
+
+
+def ask_ollama(prompt: str) -> str:
+    body = {
+        "model": LLM_NAME,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+        "stream": False,
+        "options": {"temperature": 0},
+    }
+    request = Request(
+        OLLAMA_URL,
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+
+    with urlopen(request, timeout=300) as response:
+        return json.load(response)["message"]["content"].strip()
+
+
+def answer(question: str, collection, model, ask_llm=ask_ollama) -> dict:
+    chunks = [
+        chunk
+        for chunk in search(question, collection, model, k=TOP_K)
+        if chunk["score"] >= MIN_SCORE
+    ]
+    if not chunks:
+        return {"text": NOT_FOUND, "sources": []}
+
+    text = ask_llm(build_prompt(question, chunks))
+    if NOT_FOUND in text:
+        return {"text": NOT_FOUND, "sources": []}
+
+    return {
+        "text": text,
+        "sources": [f"{c['source']}, slide {c['slide_number']}" for c in chunks],
+    }
+
+
+if __name__ == "__main__":
+    from sentence_transformers import SentenceTransformer
+
+    question = " ".join(sys.argv[1:]) or "What is the difference between a LAN and a WAN?"
+
+    model = SentenceTransformer(MODEL_NAME)
+    collection = get_collection(chromadb.PersistentClient(path=str(CHROMA_PATH)))
+
+    try:
+        result = answer(question, collection, model)
+    except URLError as error:
+        sys.exit(f"Ollama request failed ({error}). Is it running, with {LLM_NAME} pulled?")
+
+    print(f"Question: {question}\n\n{result['text']}")
+    if result["sources"]:
+        print("\nSources:")
+        for source in result["sources"]:
+            print(f"- {source}")
