@@ -1,8 +1,6 @@
-import sys
-
 import chromadb
 
-from src.vector_store import CHROMA_PATH, MODEL_NAME, get_collection
+from src.vector_store import CHROMA_PATH, MODEL_NAME, docs_parser, get_collection
 
 
 def search(question: str, collection, model, k: int = 5) -> list[dict]:
@@ -16,7 +14,7 @@ def search(question: str, collection, model, k: int = 5) -> list[dict]:
         {
             "chunk_id": chunk_id,
             "source": metadata["source"],
-            "slide_number": metadata["slide_number"],
+            "location": metadata["location"],
             "text": text,
             "score": 1 - distance,  # Chroma returns cosine distance; 1 - distance = similarity.
         }
@@ -32,13 +30,15 @@ def search(question: str, collection, model, k: int = 5) -> list[dict]:
 if __name__ == "__main__":
     from sentence_transformers import SentenceTransformer
 
-    question = " ".join(sys.argv[1:]) or "What is the difference between a LAN and a WAN?"
+    parser = docs_parser()
+    parser.add_argument("question")
+    args = parser.parse_args()
 
     model = SentenceTransformer(MODEL_NAME)
-    collection = get_collection(chromadb.PersistentClient(path=str(CHROMA_PATH)))
+    collection = get_collection(chromadb.PersistentClient(path=str(CHROMA_PATH)), args.docs)
 
-    print(f"Question: {question}\n")
+    print(f"Question: {args.question}\n")
 
-    for result in search(question, collection, model):
+    for result in search(args.question, collection, model):
         preview = result["text"][:90].replace("\n", " | ")
-        print(f"{result['score']:.2f}  slide {result['slide_number']:>2}  {preview}")
+        print(f"{result['score']:.2f}  {result['location']:<9}  {preview}")

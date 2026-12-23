@@ -1,25 +1,33 @@
+import argparse
 from pathlib import Path
 
 import chromadb
 
-from src.chunking import chunk_by_slide
-from src.extract_pptx import extract_slides
+from src.chunking import load_chunks
 
 MODEL_NAME = "all-MiniLM-L6-v2"
-COLLECTION_NAME = "ccna"
-CHROMA_PATH = Path(__file__).resolve().parent.parent / "data" / "chroma"
+DATA_PATH = Path(__file__).resolve().parent.parent / "data"
+CHROMA_PATH = DATA_PATH / "chroma"
 
 
-def get_collection(client):
+def docs_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--docs", choices=["public", "private"], default="public")
+    return parser
+
+
+def get_collection(client, name: str = "public"):
+    # One collection per documents folder, so private text never mixes with public text.
     # embedding_function=None: we compute embeddings ourselves, Chroma only stores them.
     return client.get_or_create_collection(
-        COLLECTION_NAME,
+        name,
         configuration={"hnsw": {"space": "cosine"}},
         embedding_function=None,
     )
 
 
 def index_chunks(chunks: list[dict], collection, model) -> None:
+    """Make the collection contain exactly these chunks."""
     texts = [chunk["text"] for chunk in chunks]
 
     collection.upsert(
@@ -27,43 +35,28 @@ def index_chunks(chunks: list[dict], collection, model) -> None:
         embeddings=model.encode(texts),
         documents=texts,
         metadatas=[
-            {"source": chunk["source"], "slide_number": chunk["slide_number"]}
+            {"source": chunk["source"], "location": chunk["location"]}
             for chunk in chunks
         ],
     )
+
+    stale_ids = set(collection.get(include=[])["ids"]) - {c["chunk_id"] for c in chunks}
+    if stale_ids:
+        collection.delete(ids=list(stale_ids))
 
 
 if __name__ == "__main__":
     # Imported here: loading PyTorch takes seconds and the tests use a fake model.
     from sentence_transformers import SentenceTransformer
 
-    file_path = (
-        Path(__file__).resolve().parent.parent
-        / "data"
-        / "documents"
-        / "private"
-        / "ITN_Module_1.pptx"
-    )
-    # Same manual exclusion list as in chunking.py; valid for this file only.
-    excluded_slides = {
-        12, 14, 16, 18, 24, 27, 33, 39,
-        40, 42, 48, 53, 59, 64, 67, 68,
-    }
+    docs = docs_parser().parse_args().docs
+    folder = DATA_PATH / "documents" / docs
+    chunks = load_chunks(folder)
+    if not chunks:
+        raise SystemExit(f"No .pptx or .pdf files with text in {folder}")
 
-    documents = extract_slides(
-        file_path, start_slide=12, excluded_slides=excluded_slides
-    )
-    chunks = chunk_by_slide(documents)
+    collection = get_collection(chromadb.PersistentClient(path=str(CHROMA_PATH)), docs)
+    index_chunks(chunks, collection, SentenceTransformer(MODEL_NAME))
 
-    model = SentenceTransformer(MODEL_NAME)
-    collection = get_collection(chromadb.PersistentClient(path=str(CHROMA_PATH)))
-
-    index_chunks(chunks, collection, model)
-
-    print(f"Chunks indexed: {len(chunks)}")
-    print(f"Chunks in collection: {collection.count()}")
-
-    sample = collection.get(ids=[chunks[0]["chunk_id"]], include=["embeddings", "metadatas"])
-    print(f"\nSample id: {sample['ids'][0]}")
-    print(f"Metadata: {sample['metadatas'][0]}")
-    print(f"Embedding length: {len(sample['embeddings'][0])}")
+    print(f"Files indexed: {len({chunk['source'] for chunk in chunks})}")
+    print(f"Chunks in the {docs} collection: {collection.count()}")

@@ -15,13 +15,13 @@ CHUNKS = [
     {
         "chunk_id": "networking.pptx::slide-3",
         "source": "networking.pptx",
-        "slide_number": 3,
+        "location": "slide 3",
         "text": "A LAN connects devices in a limited area.",
     },
     {
         "chunk_id": "networking.pptx::slide-4",
         "source": "networking.pptx",
-        "slide_number": 4,
+        "location": "slide 4",
         "text": "A WAN connects networks over large areas.",
     },
 ]
@@ -33,7 +33,7 @@ def test_search_returns_most_similar_chunk_first(tmp_path):
 
     results = search("What is a LAN?", collection, KeywordModel(), k=2)
 
-    assert [r["slide_number"] for r in results] == [3, 4]
+    assert [r["location"] for r in results] == ["slide 3", "slide 4"]
     assert results[0]["source"] == "networking.pptx"
     assert results[0]["text"] == "A LAN connects devices in a limited area."
     assert results[0]["score"] > results[1]["score"]

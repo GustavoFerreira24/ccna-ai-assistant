@@ -8,11 +8,27 @@ A RAG study assistant for the Cisco CCNA exam: ask a question and get an answer 
 
 - [x] Extract text from the course slides (PowerPoint) — `src/extract_pptx.py`
 - [x] Split the slides into chunks that keep their source file and slide number — `src/chunking.py`
-- [ ] Embeddings and vector search (ChromaDB)
-- [ ] Answer generation with an LLM
-- [ ] Simple command-line interface
+- [x] Extract and split PDF pages — `src/extract_pdf.py`, `src/chunking.py`
+- [x] Embeddings and vector search (ChromaDB) — `src/vector_store.py`, `src/retrieval.py`
+- [x] Retrieval evaluation — `src/evaluate_retrieval.py`
+- [x] Answer generation with a local LLM (Ollama) — `src/generation.py`
 
-The course materials are private and are not included in the repository.
+The course materials are private and are not included in the repository. The project runs end to end with a free textbook instead.
+
+## Running the assistant
+
+1. Install the dependencies (see [Running the tests](#running-the-tests)) and [Ollama](https://ollama.com/), then run `ollama pull llama3.2:3b`.
+2. Download [`book.pdf`](https://github.com/SystemsApproach/book/releases/download/v6.1/book.pdf) and save it as `data/documents/public/computer_networks_systems_approach.pdf`.
+3. Index it and ask a question:
+
+```bash
+.venv/bin/python -m src.vector_store
+.venv/bin/python -m src.generation "What is a VLAN?"
+```
+
+On Windows, use `.venv/Scripts/python`. To use your own files, put them in `data/documents/private/` and add `--docs private` to both commands. Embeddings and answers are computed locally, so documents never leave your machine.
+
+The textbook is *Computer Networks: A Systems Approach* by Larry Peterson and Bruce Davie, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Running the tests
 

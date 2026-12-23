@@ -18,10 +18,11 @@ def collection(tmp_path):
     chunk = {
         "chunk_id": "networking.pptx::slide-3",
         "source": "networking.pptx",
-        "slide_number": 3,
+        "location": "slide 3",
         "text": "A LAN connects devices in a limited area.",
     }
-    index_chunks([chunk], collection, KeywordModel())
+    same_slide = {**chunk, "chunk_id": "networking.pptx::slide-3-2"}
+    index_chunks([chunk, same_slide], collection, KeywordModel())
     return collection
 
 
@@ -34,7 +35,7 @@ def test_answer_sends_slides_to_llm_and_returns_sources(collection):
 
     result = answer("What is a LAN?", collection, KeywordModel(), fake_llm)
 
-    assert "[Slide 3]\nA LAN connects devices in a limited area." in prompts[0]
+    assert "[networking.pptx, slide 3]\nA LAN connects devices in a limited area." in prompts[0]
     assert "Question: What is a LAN?" in prompts[0]
     assert result == {
         "text": "It connects nearby devices.",
