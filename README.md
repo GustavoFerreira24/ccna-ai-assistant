@@ -12,6 +12,7 @@ A RAG study assistant for the Cisco CCNA exam: ask a question and get an answer 
 - [x] Embeddings and vector search (ChromaDB) — `src/vector_store.py`, `src/retrieval.py`
 - [x] Retrieval evaluation — `src/evaluate_retrieval.py`
 - [x] Answer generation with a local LLM (Ollama) — `src/generation.py`
+- [x] Simple web interface (Streamlit) — `app.py`
 
 The course materials are private and are not included in the repository. The project runs end to end with a free textbook instead.
 
@@ -26,7 +27,13 @@ The course materials are private and are not included in the repository. The pro
 .venv/bin/python -m src.generation "What is a VLAN?"
 ```
 
-On Windows, use `.venv/Scripts/python`. To use your own files, put them in `data/documents/private/` and add `--docs private` to both commands. Embeddings and answers are computed locally, so documents never leave your machine.
+Or use the web page, which opens at `http://localhost:8501`:
+
+```bash
+.venv/bin/python -m streamlit run app.py
+```
+
+On Windows, use `.venv/Scripts/python`. To use your own files, put them in `data/documents/private/` and add `--docs private` to the first two commands (the web page has a selector). Embeddings and answers are computed locally, so documents never leave your machine.
 
 The textbook is *Computer Networks: A Systems Approach* by Larry Peterson and Bruce Davie, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

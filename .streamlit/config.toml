@@ -1,0 +1,10 @@
+[server]
+# Only this computer can open the page: answers can contain private slides.
+address = "localhost"
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
