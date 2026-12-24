@@ -10,7 +10,7 @@ A RAG study assistant for the Cisco CCNA exam: ask a question and get an answer 
 - [x] Split the slides into chunks that keep their source file and slide number — `src/chunking.py`
 - [x] Extract and split PDF pages — `src/extract_pdf.py`, `src/chunking.py`
 - [x] Embeddings and vector search (ChromaDB) — `src/vector_store.py`, `src/retrieval.py`
-- [x] Retrieval evaluation — `src/evaluate_retrieval.py`
+- [x] Retrieval evaluation — `src/evaluate_retrieval.py` (a correct source in the top 3 for 15/15 textbook questions and 25/30 course questions)
 - [x] Answer generation with a local LLM (Ollama) — `src/generation.py`
 - [x] Simple web interface (Streamlit) — `app.py`
 
@@ -33,7 +33,7 @@ Or use the web page, which opens at `http://localhost:8501`:
 .venv/bin/python -m streamlit run app.py
 ```
 
-On Windows, use `.venv/Scripts/python`. To use your own files, put them in `data/documents/private/` and add `--docs private` to the first two commands (the web page has a selector). Embeddings and answers are computed locally, so documents never leave your machine.
+On Windows, use `.venv/Scripts/python`. To use your own files, put them in `data/documents/private/` (subfolders work) and add `--docs private` to the first two commands (the web page has a selector). Embeddings and answers are computed locally, so documents never leave your machine.
 
 The textbook is *Computer Networks: A Systems Approach* by Larry Peterson and Bruce Davie, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

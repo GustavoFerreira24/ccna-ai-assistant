@@ -69,15 +69,19 @@ def test_chunk_by_size_keeps_short_page_whole():
     assert [c["text"] for c in chunk_by_size(documents, size=5, overlap=2)] == ["Short page"]
 
 
-def test_load_chunks_reads_pdf_and_pptx_and_ignores_other_files(tmp_path):
+def test_load_chunks_reads_subfolders_and_skips_exported_pdfs(tmp_path):
+    course = tmp_path / "course"
+    course.mkdir()
+
     with pymupdf.open() as pdf:
         pdf.new_page().insert_text((72, 72), "PDF text")
         pdf.save(tmp_path / "book.pdf")
+        pdf.save(course / "deck.pdf")
 
     presentation = Presentation()
     slide = presentation.slides.add_slide(presentation.slide_layouts[6])
     slide.shapes.add_textbox(Inches(1), Inches(1), Inches(5), Inches(1)).text = "Slide text"
-    presentation.save(tmp_path / "deck.pptx")
+    presentation.save(course / "deck.pptx")
     (tmp_path / ".gitkeep").touch()
 
     assert [(c["source"], c["location"], c["text"]) for c in load_chunks(tmp_path)] == [

@@ -3,19 +3,10 @@ from pathlib import Path
 from src.extract_pdf import extract_pages
 from src.extract_pptx import extract_slides
 
-# Slides without study content, reviewed manually. Valid for the named file only.
-SLIDE_FILTERS = {
-    "ITN_Module_1.pptx": {
-        "start_slide": 12,
-        "excluded_slides": {
-            12, 14, 16, 18, 24, 27, 33, 39,
-            40, 42, 48, 53, 59, 64, 67, 68,
-        },
-    },
-}
-
 
 def chunk_by_slide(documents: list[dict]) -> list[dict]:
+    # shortcut: the search model reads about 200 words, so the end of long slides is not
+    # searchable; split those slides if the evaluation shows missed answers.
     chunks = []
 
     for document in documents:
@@ -61,11 +52,11 @@ def chunk_by_size(documents: list[dict], size: int = 150, overlap: int = 30) -> 
 def load_chunks(folder: Path) -> list[dict]:
     chunks = []
 
-    for path in sorted(folder.iterdir()):
+    for path in sorted(folder.rglob("*")):
         if path.suffix == ".pptx":
-            slides = extract_slides(path, **SLIDE_FILTERS.get(path.name, {}))
-            chunks += chunk_by_slide(slides)
-        elif path.suffix == ".pdf":
+            chunks += chunk_by_slide(extract_slides(path))
+        # A PDF next to a deck with the same name is an export of that deck.
+        elif path.suffix == ".pdf" and not path.with_suffix(".pptx").exists():
             chunks += chunk_by_size(extract_pages(path))
 
     return chunks

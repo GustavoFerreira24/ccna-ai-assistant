@@ -1,6 +1,10 @@
+import re
 from pathlib import Path
+
 from pptx import Presentation
-from statistics import median
+
+# Slides that only announce a video or an exercise, e.g. "Packet Tracer - Basic Setup".
+ACTIVITY_TITLE = re.compile(r"(video|lab|packet tracer|class activity)\s*[-–]", re.IGNORECASE)
 
 
 def clean_text(text: str) -> str:
@@ -16,16 +20,34 @@ def clean_text(text: str) -> str:
 
 
 
-def extract_slides(
-    file_path: Path,
-    start_slide: int = 1,
-    excluded_slides: set[int] = frozenset(),
-) -> list[dict]:
-    presentation = Presentation(file_path)
+def first_study_slide(slides) -> int:
+    """Skip the instructor notes: they come before a cover slide near the start of the deck."""
+    covers = [
+        number
+        for number, slide in enumerate(slides, start=1)
+        if "Title Slide" in slide.slide_layout.name and number <= len(slides) / 2
+    ]
+    return max(covers, default=0) + 1
+
+
+def has_study_content(slide, text: str) -> bool:
+    is_hidden = slide._element.get("show") == "0"
+    is_section_title = any(
+        name in slide.slide_layout.name for name in ("Title Slide", "Section Header", "Segue")
+    )
+    # The title is on the first line or, below the section name, on the second.
+    is_activity = any(ACTIVITY_TITLE.match(line) for line in text.splitlines()[:2])
+
+    return bool(text) and not (is_hidden or is_section_title or is_activity)
+
+
+def extract_slides(file_path: Path) -> list[dict]:
+    slides = Presentation(file_path).slides
+    start_slide = first_study_slide(slides)
     documents = []
 
-    for slide_number, slide in enumerate(presentation.slides, start=1):
-        if slide_number < start_slide or slide_number in excluded_slides:
+    for slide_number, slide in enumerate(slides, start=1):
+        if slide_number < start_slide:
             continue
 
         text_parts = []
@@ -41,7 +63,7 @@ def extract_slides(
 
         text = clean_text("\n".join(text_parts))
 
-        if text:
+        if has_study_content(slide, text):
             documents.append({
                 "source": file_path.name,
                 "slide_number": slide_number,
@@ -49,37 +71,3 @@ def extract_slides(
             })
 
     return documents
-
-
-if __name__ == "__main__":
-    file_path = (
-        Path(__file__).resolve().parent.parent
-        / "data"
-        / "documents"
-        / "private"
-        / "ITN_Module_1.pptx"
-    )
-
-    documents = extract_slides(file_path, start_slide=12)
-
-    print(f"Extracted {len(documents)} slides.\n")
-
-    
-    lengths = [len(doc["text"]) for doc in documents]
-
-    print("\n--- Slide Length Analysis ---")
-    print(f"Minimum: {min(lengths)} characters")
-    print(f"Median: {median(lengths):.0f} characters")
-    print(f"Maximum: {max(lengths)} characters")
-
-    print(f"\nSlides under 200 characters: {sum(n < 200 for n in lengths)}")
-    print(f"Slides over 800 characters: {sum(n > 800 for n in lengths)}")
-
-    print("\nTop 5 longest slides:")
-    for doc in sorted(
-        documents,
-        key=lambda d: len(d["text"]),
-        reverse=True
-    )[:5]:
-        print(f"Slide {doc['slide_number']}: {len(doc['text'])} characters")
-
