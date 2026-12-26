@@ -45,4 +45,11 @@ uv pip sync --python .venv/bin/python requirements-lock.txt
 .venv/bin/python -m pytest -v
 ```
 
-Design decisions are recorded in [`docs/adr/`](docs/adr/).
+## Design decisions
+
+- [ADR-01](docs/adr/adr-01.md): Development environment
+- [ADR-02](docs/adr/adr-02.md): RAG pipeline without a framework
+- [ADR-03](docs/adr/adr-03.md): Local models and separate private documents
+- [ADR-04](docs/adr/adr-04.md): Chunking strategy
+- [ADR-05](docs/adr/adr-05.md): Embeddings and vector database
+- [ADR-06](docs/adr/adr-06.md): Evaluation and unanswerable questions
