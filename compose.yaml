@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      # Ollama runs on this computer, outside the container.
+      OLLAMA_URL: http://host.docker.internal:11434/api/chat
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data/documents:/app/data/documents:ro
+      - index:/app/data/chroma
+
+volumes:
+  index:

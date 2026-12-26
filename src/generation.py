@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -9,7 +10,8 @@ from src.retrieval import search
 from src.vector_store import CHROMA_PATH, MODEL_NAME, docs_parser, get_collection
 
 # Local address on purpose: private slides must not leave this machine.
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# compose.yaml changes it, because "localhost" inside a container is the container itself.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 LLM_NAME = "llama3.2:3b"
 
 TOP_K = 3

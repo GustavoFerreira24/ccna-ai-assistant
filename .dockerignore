@@ -1,0 +1,8 @@
+# Allow only what the image needs, so private documents and credentials cannot enter it.
+*
+!requirements-lock.txt
+!app.py
+!src
+!.streamlit
+.streamlit/secrets.toml
+**/__pycache__
