@@ -1,8 +1,8 @@
 # CCNA AI Assistant
 
-Status: early stage, in progress.
+Status: working. All the planned features below are complete.
 
-A RAG study assistant for the Cisco CCNA exam: ask a question and get an answer grounded in the course material. I'm building it to learn how document ingestion, retrieval, embeddings and LLM APIs work in practice.
+A RAG study assistant for the Cisco CCNA exam: ask a question and get an answer grounded in the course material. I built it to learn how document ingestion, retrieval, embeddings and LLM APIs work in practice.
 
 ## Progress
 
