@@ -1,7 +1,9 @@
+from urllib.error import URLError
+
 import chromadb
 import pytest
 
-from src.generation import NOT_FOUND, answer
+from src.generation import NOT_FOUND, answer, ask_ollama
 from src.vector_store import get_collection, index_chunks
 
 
@@ -56,3 +58,15 @@ def test_no_sources_when_llm_finds_no_answer(collection):
     result = answer("Who invented the LAN?", collection, KeywordModel(), lambda _: NOT_FOUND)
 
     assert result == {"text": NOT_FOUND, "sources": []}
+
+
+def test_slow_or_dropped_ollama_answer_is_reported_as_url_error(monkeypatch):
+    # The command line and the web page only handle URLError.
+    for failure in (TimeoutError, ConnectionResetError):
+        def fail(*args, **kwargs):
+            raise failure
+
+        monkeypatch.setattr("src.generation.urlopen", fail)
+
+        with pytest.raises(URLError):
+            ask_ollama("What is a LAN?")

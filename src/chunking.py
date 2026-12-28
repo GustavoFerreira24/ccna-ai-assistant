@@ -53,10 +53,22 @@ def load_chunks(folder: Path) -> list[dict]:
     chunks = []
 
     for path in sorted(folder.rglob("*")):
+        # Office creates a "~$" lock file next to each open document.
+        if path.name.startswith("~$"):
+            continue
+
         if path.suffix == ".pptx":
-            chunks += chunk_by_slide(extract_slides(path))
+            file_chunks = chunk_by_slide(extract_slides(path))
         # A PDF next to a deck with the same name is an export of that deck.
         elif path.suffix == ".pdf" and not path.with_suffix(".pptx").exists():
-            chunks += chunk_by_size(extract_pages(path))
+            file_chunks = chunk_by_size(extract_pages(path))
+        else:
+            continue
+
+        # Files in different subfolders can have the same name, but ids must be unique.
+        subfolder = path.parent.relative_to(folder).as_posix()
+        for chunk in file_chunks:
+            chunk["chunk_id"] = f"{subfolder}/{chunk['chunk_id']}"
+        chunks += file_chunks
 
     return chunks

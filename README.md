@@ -59,7 +59,7 @@ On Linux, Ollama only accepts connections from the same machine by default, so i
 
 ```bash
 uv venv --python 3.12
-uv pip sync --python .venv/bin/python requirements-lock.txt
+uv pip sync --python .venv requirements-lock.txt
 .venv/bin/python -m pytest -v
 ```
 

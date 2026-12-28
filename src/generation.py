@@ -49,8 +49,12 @@ def ask_ollama(prompt: str) -> str:
         headers={"Content-Type": "application/json"},
     )
 
-    with urlopen(request, timeout=300) as response:
-        return json.load(response)["message"]["content"].strip()
+    try:
+        with urlopen(request, timeout=300) as response:
+            return json.load(response)["message"]["content"].strip()
+    except (TimeoutError, ConnectionError) as error:
+        # urlopen only wraps failures to connect, not failures while waiting for the answer.
+        raise URLError(error) from error
 
 
 def answer(question: str, collection, model, ask_llm=ask_ollama) -> dict:

@@ -69,6 +69,14 @@ def test_chunk_by_size_keeps_short_page_whole():
     assert [c["text"] for c in chunk_by_size(documents, size=5, overlap=2)] == ["Short page"]
 
 
+def save_deck(path, text):
+    path.parent.mkdir(exist_ok=True)
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+    slide.shapes.add_textbox(Inches(1), Inches(1), Inches(5), Inches(1)).text = text
+    presentation.save(path)
+
+
 def test_load_chunks_reads_subfolders_and_skips_exported_pdfs(tmp_path):
     course = tmp_path / "course"
     course.mkdir()
@@ -78,13 +86,27 @@ def test_load_chunks_reads_subfolders_and_skips_exported_pdfs(tmp_path):
         pdf.save(tmp_path / "book.pdf")
         pdf.save(course / "deck.pdf")
 
-    presentation = Presentation()
-    slide = presentation.slides.add_slide(presentation.slide_layouts[6])
-    slide.shapes.add_textbox(Inches(1), Inches(1), Inches(5), Inches(1)).text = "Slide text"
-    presentation.save(course / "deck.pptx")
+    save_deck(course / "deck.pptx", "Slide text")
     (tmp_path / ".gitkeep").touch()
 
     assert [(c["source"], c["location"], c["text"]) for c in load_chunks(tmp_path)] == [
         ("book.pdf", "page 1", "PDF text"),
         ("deck.pptx", "slide 1", "Slide text"),
     ]
+
+
+def test_load_chunks_gives_different_ids_to_files_with_the_same_name(tmp_path):
+    save_deck(tmp_path / "course-1" / "deck.pptx", "First")
+    save_deck(tmp_path / "course-2" / "deck.pptx", "Second")
+
+    chunks = load_chunks(tmp_path)
+
+    assert [chunk["text"] for chunk in chunks] == ["First", "Second"]
+    assert chunks[0]["chunk_id"] != chunks[1]["chunk_id"]
+
+
+def test_load_chunks_ignores_office_lock_files(tmp_path):
+    save_deck(tmp_path / "deck.pptx", "Slide text")
+    (tmp_path / "~$deck.pptx").write_bytes(b"not a presentation")
+
+    assert [chunk["text"] for chunk in load_chunks(tmp_path)] == ["Slide text"]
