@@ -22,8 +22,8 @@ Cosine similarity compares the direction of two vectors. It is the measure this 
 
 ## Alternatives Considered
 
-- **Keyword search:** Fast and good with exact terms such as "PAT", but misses questions phrased in other words. Combining both is a possible improvement.
-- **Larger embedding model:** May find more correct chunks, but is slower and uses more memory. Not tested yet.
+- **Keyword search:** Fast and good with exact terms such as "PAT", but misses questions phrased in other words. Combining both was tested later (see [ADR-07](adr-07.md)).
+- **Another embedding model:** `bge-small-en-v1.5` was tested later and was slower without finding more correct chunks (see [ADR-07](adr-07.md)). Larger models were not tested.
 - **FAISS:** Fast vector search, but text and metadata would have to be stored separately.
 - **PostgreSQL with pgvector:** A good fit for an application that already uses PostgreSQL, but requires a server.
 - **NumPy array:** Enough at this size, but saving, updating and deleting chunks would have to be written.

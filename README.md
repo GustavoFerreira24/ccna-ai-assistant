@@ -71,3 +71,4 @@ uv pip sync --python .venv/bin/python requirements-lock.txt
 - [ADR-04](docs/adr/adr-04.md): Chunking strategy
 - [ADR-05](docs/adr/adr-05.md): Embeddings and vector database
 - [ADR-06](docs/adr/adr-06.md): Evaluation and unanswerable questions
+- [ADR-07](docs/adr/adr-07.md): Keep the simple search
